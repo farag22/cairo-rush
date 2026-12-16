@@ -195,3 +195,13 @@ html, body {
   #speedo { right: 22px; bottom: 24px; width: 140px; height: 140px; }
   #speedVal { font-size: 40px; }
 }
+
+.tbtn svg { display: block; pointer-events: none; }
+#steerPad, #pedalPad { direction: ltr; }
+#credit {
+  position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); left: 0; right: 0;
+  text-align: center; font-size: 9px; color: rgba(230,236,255,0.45);
+  pointer-events: none;
+}
+.attrib { margin-top: 10px; font-size: 10px; color: rgba(226,232,255,0.42); }
+.attrib a { color: rgba(255,176,58,0.85); text-decoration: none; }
