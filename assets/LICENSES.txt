@@ -1,0 +1,4 @@
+Map data (roads, Nile) (c) OpenStreetMap contributors, ODbL 1.0 - https://www.openstreetmap.org/copyright
+Cairo font (Cairo woff2 subsets) - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Cairo
+Three.js r169 - MIT License
+All other art in this game is generated procedurally in code (no external image, model or audio assets).
