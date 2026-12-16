@@ -242,7 +242,7 @@ if (sun.castShadow) {
 scene.add(sun);
 scene.add(sun.target);
 
-const hemi = new THREE.HemisphereLight('#a8bcff', '#6d5540', 0.95);
+const hemi = new THREE.HemisphereLight('#a8bcff', '#6d5540', 1.08);
 scene.add(hemi);
 const fill = new THREE.DirectionalLight('#8fa6ff', 0.45);
 fill.position.set(60, 40, 80);
@@ -304,7 +304,7 @@ function buildRibbon(inner, outer, y, uSpan, vScale, yInner, yOuter) {
 
 // road surface
 const roadMat = new THREE.MeshStandardMaterial({
-  map: TEX.asphalt, roughness: 0.72, metalness: 0.06, color: 0xe6e6ea,
+  map: TEX.asphalt, roughness: 0.66, metalness: 0.06, color: 0xf4f4f7,
 });
 const roadMesh = new THREE.Mesh(buildRibbon(-ROAD_HALF, ROAD_HALF, 0.02, 1, 22), roadMat);
 roadMesh.receiveShadow = Q.shadow > 0;
@@ -654,6 +654,26 @@ wheelPos.forEach((p, i) => {
   if (i < 2) steerGroups.push(holder);
 });
 
+// headlight pool on the tarmac (cheap stand-in for real headlights)
+{
+  const c = makeCanvas(128, 256), g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 46, 5, 64, 120, 126);
+  grd.addColorStop(0, 'rgba(255,242,214,0.95)');
+  grd.addColorStop(0.3, 'rgba(255,226,172,0.42)');
+  grd.addColorStop(0.7, 'rgba(255,205,145,0.12)');
+  grd.addColorStop(1, 'rgba(255,195,135,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 20),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(0, 0.06, 10.5);
+  car.add(pool);
+}
+
 // contact shadow blob under the car (keeps it grounded when shadows are off)
 {
   const c = makeCanvas(128, 128), g2 = c.getContext('2d');
@@ -905,8 +925,8 @@ function updateCamera(dt) {
   const h = S.heading;
   const dirX = Math.sin(h), dirZ = Math.cos(h);
   const speed01 = clamp(Math.abs(S.along) / MAXV, 0, 1);
-  const back = 7.9 + speed01 * 2.1;
-  const height = 3.35 + speed01 * 0.30;
+  const back = 6.5 + speed01 * 1.7;
+  const height = 2.85 + speed01 * 0.28;
   const wantX = S.pos.x - dirX * back;
   const wantZ = S.pos.y - dirZ * back;
   const k = 1 - Math.exp(-8.5 * dt);
@@ -921,8 +941,8 @@ function updateCamera(dt) {
     camPos.y + Math.sin(S.clock * 33) * jitter * 0.7,
     camPos.z + Math.cos(S.clock * 37) * jitter
   );
-  const lookX = S.pos.x + dirX * 11.0;
-  const lookZ = S.pos.y + dirZ * 11.0;
+  const lookX = S.pos.x + dirX * 9.0;
+  const lookZ = S.pos.y + dirZ * 9.0;
   const kl = 1 - Math.exp(-10 * dt);
   camLook.x = lerp(camLook.x, lookX, kl);
   camLook.y = lerp(camLook.y, 1.25, kl);
