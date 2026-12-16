@@ -14,9 +14,9 @@ const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart
 const IS_SMALL = Math.min(window.innerWidth, window.innerHeight) < 820;
 
 const QUALITY = {
-  high:   { dpr: 2.0, shadow: 2048, aa: true,  buildings: 1.0, traffic: 22, lamps: true,  fog: 0.00075 },
-  medium: { dpr: 1.5, shadow: 1024, aa: true,  buildings: 0.85, traffic: 14, lamps: true,  fog: 0.00105 },
-  fast:   { dpr: 1.0, shadow: 0,    aa: false, buildings: 0.6,  traffic: 8,  lamps: false, fog: 0.00145 },
+  high:   { dpr: 2.0, shadow: 2048, aa: true,  buildings: 1.0, traffic: 40, lamps: true,  fog: 0.00045 },
+  medium: { dpr: 1.5, shadow: 1024, aa: true,  buildings: 0.85, traffic: 26, lamps: true,  fog: 0.00058 },
+  fast:   { dpr: 1.0, shadow: 0,    aa: false, buildings: 0.6,  traffic: 12,  lamps: false, fog: 0.0008 },
 };
 const urlQ = new URLSearchParams(location.search).get('q');
 let qualityName = QUALITY[urlQ] ? urlQ : (IS_SMALL ? 'medium' : 'high');
@@ -34,7 +34,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1600);
 camera.position.set(0, 6, 16);
-scene.fog = new THREE.FogExp2(0x9fb4cf, Q.fog);
+scene.fog = new THREE.FogExp2(0x8fa6c0, Q.fog);
 
 /* ---------------- canvas textures ---------------- */
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -56,6 +56,11 @@ function asphaltTexture() {
     const s = Math.random() * 2.4 + 0.5;
     g.fillRect(Math.random() * 256, Math.random() * 256, s, s);
   }
+  g.fillStyle = 'rgba(238,236,226,0.85)';
+  g.fillRect(10, 0, 7, 256);
+  g.fillRect(239, 0, 7, 256);
+  g.fillStyle = 'rgba(244,240,214,0.9)';
+  g.fillRect(124, 20, 8, 120);
   for (let i = 0; i < 40; i++) {
     g.strokeStyle = `rgba(20,22,28,${0.05 + Math.random() * 0.08})`;
     g.lineWidth = 1 + Math.random() * 2;
@@ -199,8 +204,8 @@ const skyMat = new THREE.ShaderMaterial({
     'void main() {',
     '  vec3 d = normalize(vDir);',
     '  float h = d.y;',
-    '  vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.30, h));',
-    '  col = mix(col, uTop, smoothstep(0.26, 0.92, h));',
+    '  vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.18, h));',
+    '  col = mix(col, uTop, smoothstep(0.14, 0.75, h));',
     '  col = mix(uGround, col, smoothstep(-0.18, 0.02, h));',
     '  float sd = max(dot(d, normalize(uSun)), 0.0);',
     '  col += uSunCol * pow(sd, uSunPow) * 2.6;',
@@ -233,9 +238,11 @@ if (sun.castShadow) {
   sun.shadow.normalBias = 0.04;
 }
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight('#bcd4ff', '#8a7355', 1.0);
+const hemi = new THREE.HemisphereLight('#cfe0ff', '#9a8262', 1.35);
+const ambient = new THREE.AmbientLight('#9fb4d8', 0.35);
+scene.add(ambient);
 scene.add(hemi);
-const bounce = new THREE.DirectionalLight('#ffd9b0', 0.35);
+const bounce = new THREE.DirectionalLight('#ffd9b0', 0.45);
 bounce.position.set(-60, 30, -50);
 scene.add(bounce);
 
@@ -370,8 +377,8 @@ for (const r of ROADS) {
 }
 
 const roadMat = new THREE.MeshStandardMaterial({
-  map: TEX.asphalt, roughnessMap: TEX.rough, roughness: 0.42, metalness: 0.28,
-  color: 0xe8ebf0, envMapIntensity: 1.6,
+  map: TEX.asphalt, roughnessMap: TEX.rough, roughness: 0.62, metalness: 0.14,
+  color: 0xd9dce2, envMapIntensity: 1.0, emissive: 0x15171c, emissiveIntensity: 0.3,
 });
 const roadMesh = new THREE.Mesh(mergeGeos(roadGeos), roadMat);
 roadMesh.receiveShadow = Q.shadow > 0;
@@ -569,17 +576,41 @@ let buildingMesh = null;
     roughness: 0.88, metalness: 0.05, color: 0xb7ada0,
   });
   litMaterials.push(mat);
-  const MAXB = Math.round(3400 * Q.buildings);
+  const MAXB = Math.round(4400 * Q.buildings);
   const inst = new THREE.InstancedMesh(geo, mat, MAXB);
   inst.castShadow = false;
   inst.receiveShadow = false;
   const cand = [];
-  for (let gx = -8600; gx <= 8600; gx += 62) {
+  for (const r of mainRoads) {
+    let run = 0;
+    for (let i = 1; i < r.pts.length; i++) {
+      const ax = r.pts[i - 1][0], az = r.pts[i - 1][1];
+      const bx = r.pts[i][0], bz = r.pts[i][1];
+      const segLen = Math.hypot(bx - ax, bz - az);
+      if (segLen < 1) continue;
+      const dx = (bx - ax) / segLen, dz = (bz - az) / segLen;
+      const rx = -dz, rz = dx;
+      while (run < segLen) {
+        const px = ax + dx * run, pz = az + dz * run;
+        for (const side of [-1, 1]) {
+          if (Math.random() > 0.8) continue;
+          const off = r.w / 2 + rand(15, 42);
+          const x = px + rx * off * side, z = pz + rz * off * side;
+          const rr = Math.hypot(x, z);
+          if (rr > 8600) continue;
+          cand.push([x, z, rr]);
+        }
+        run += rand(26, 44);
+      }
+      run -= segLen;
+    }
+  }
+  for (let gx = -8600; gx <= 8600; gx += 78) {
     for (let gz = -8600; gz <= 8600; gz += 62) {
       const x = gx + rand(-24, 24), z = gz + rand(-24, 24);
       const r = Math.hypot(x, z);
       if (r > 8600) continue;
-      const density = r < 3000 ? 0.95 : r < 6000 ? 0.75 : 0.45;
+      const density = r < 3000 ? 0.6 : r < 6000 ? 0.45 : 0.25;
       if (Math.random() > density) continue;
       cand.push([x, z, r]);
     }
@@ -589,6 +620,9 @@ let buildingMesh = null;
     const t = cand[i]; cand[i] = cand[j]; cand[j] = t;
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  const palette = [0xd8cfc0, 0xc9bda9, 0xb9b3a6, 0xcfc6b6, 0xa9a49a, 0xded6c6, 0xc2b6a2];
+  const col = new THREE.Color();
+  inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 3), 3);
   let n = 0;
   for (const [x, z, r] of cand) {
     if (n >= MAXB) break;
@@ -605,9 +639,13 @@ let buildingMesh = null;
     q.setFromAxisAngle(UP, Math.random() < 0.5 ? 0 : Math.PI / 2);
     sc.set(w, h, d);
     m.compose(p, q, sc);
-    inst.setMatrixAt(n++, m);
+    inst.setMatrixAt(n, m);
+    col.setHex(palette[n % palette.length]).multiplyScalar(rand(0.85, 1.1));
+    inst.setColorAt(n, col);
+    n++;
   }
   inst.count = n;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   inst.instanceMatrix.needsUpdate = true;
   scene.add(inst);
   buildingMesh = inst;
@@ -690,11 +728,17 @@ const traffic = { mesh: null, cars: [] };
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3(1, 1, 1);
+  const central = mainRoads.filter((r) => {
+    const m = r.pts[Math.floor(r.pts.length * 0.45)];
+    return r.w >= 12 && Math.hypot(m[0], m[1]) < 2600;
+  });
   for (let i = 0; i < count; i++) {
-    const road = mainRoads[Math.floor(Math.random() * mainRoads.length)];
+    const road = (i < count * 0.6 && central.length)
+      ? central[i % central.length]
+      : mainRoads[Math.floor(Math.random() * mainRoads.length)];
     const dir = Math.random() < 0.5 ? 1 : -1;
     const car = {
-      road, t: Math.random(), dir,
+      road, t: (i < count * 0.6) ? (0.1 + Math.random() * 0.8) : Math.random(), dir,
       speed: rand(11, 22),
       lane: (dir > 0 ? -1 : 1) * (road.w * 0.25),
     };
@@ -737,9 +781,33 @@ function roadPointAt(road, t) {
   return { x: pts[0][0], z: pts[0][1], h: 0, rx: 1, rz: 0 };
 }
 
+let trafficTimer = 0;
+function recycleTraffic(dt) {
+  trafficTimer += dt;
+  if (trafficTimer < 1.2) return;
+  trafficTimer = 0;
+  const px = S.pos.x, pz = S.pos.y;
+  for (const car of traffic.cars) {
+    const pt = roadPointAt(car.road, car.t);
+    const d = Math.hypot(pt.x - px, pt.z - pz);
+    if (d < 320) continue;
+    // move it onto a road near the player
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const r = mainRoads[Math.floor(Math.random() * mainRoads.length)];
+      const m = r.pts[Math.floor(Math.random() * r.pts.length)];
+      if (Math.hypot(m[0] - px, m[1] - pz) > 260) continue;
+      car.road = r;
+      car.t = Math.random();
+      car.lane = (car.dir > 0 ? -1 : 1) * (r.w * 0.25);
+      break;
+    }
+  }
+}
+
 function updateTraffic(dt) {
   const inst = traffic.mesh;
   if (!inst) return;
+  recycleTraffic(dt);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < traffic.cars.length; i++) {
     const car = traffic.cars[i];
@@ -847,6 +915,7 @@ const tailGlow = glowSprite(0xff3344, 2.4, 0.6);
 tailGlow.position.set(0, 0.8, -2.34);
 carBody.add(tailGlow);
 
+let headLight = null;
 let lightPool = null;
 {
   const c = makeCanvas(128, 256), g = c.getContext('2d');
@@ -865,6 +934,12 @@ let lightPool = null;
   lightPool.rotation.x = -Math.PI / 2;
   lightPool.position.set(0, 0.08, 11);
   car.add(lightPool);
+
+  headLight = new THREE.SpotLight(0xfff4dc, 0, 95, 0.46, 0.65, 1.2);
+  headLight.position.set(0, 0.85, 2.1);
+  headLight.target.position.set(0, -1.1, 30);
+  carBody.add(headLight);
+  carBody.add(headLight.target);
 }
 
 // wheels
@@ -972,7 +1047,7 @@ const SPAWN = pickSpawn();
 const S = {
   pos: new THREE.Vector2(SPAWN.x, SPAWN.z), vel: new THREE.Vector2(0, 0), heading: SPAWN.h,
   along: 0, steer: 0, steerIn: 0, throttle: 0, brake: 0, offroad: false,
-  running: false, clock: 0, topSpeed: 0, hour: 17.4,
+  running: false, clock: 0, topSpeed: 0, hour: 10.0,
 };
 
 function resetCar() {
@@ -1145,8 +1220,8 @@ function setFov() {
 function updateCamera(dt) {
   const dx = Math.sin(S.heading), dz = Math.cos(S.heading);
   const sp = clamp(Math.abs(S.along) / MAXV, 0, 1);
-  const back = 6.6 + sp * 1.9;
-  const height = 2.75 + sp * 0.32;
+  const back = 5.1 + sp * 1.4;
+  const height = 2.3 + sp * 0.24;
   const k = 1 - Math.exp(-8 * dt);
   camPos.x = lerp(camPos.x, S.pos.x - dx * back, k);
   camPos.y = lerp(camPos.y, height, k);
@@ -1160,7 +1235,7 @@ function updateCamera(dt) {
   );
   const kl = 1 - Math.exp(-10 * dt);
   camLook.x = lerp(camLook.x, S.pos.x + dx * 10, kl);
-  camLook.y = lerp(camLook.y, 1.1, kl);
+  camLook.y = lerp(camLook.y, 1.05, kl);
   camLook.z = lerp(camLook.z, S.pos.y + dz * 10, kl);
   camera.lookAt(camLook);
   camera.rotateZ(-S.steer * 0.015 - bodyRoll * 0.45);
@@ -1213,25 +1288,28 @@ function updateDayNight(dt) {
   skyMat.uniforms.uSunCol.value.setHex(0xfff4d8).lerp(new THREE.Color('#ff9a52'), duskF);
   skyMat.uniforms.uSunPow.value = lerp(900, 260, duskF);
 
-  sun.intensity = 2.9 * dayF + 1.5 * duskF + 0.05;
+  sun.intensity = 3.3 * dayF + 2.1 * duskF + 0.08;
   sun.color.setHex(0xfff6e2).lerp(new THREE.Color('#ff8f45'), duskF);
   sun.position.set(S.pos.x + SUN_DIR.x * 140, Math.max(6, SUN_DIR.y * 140), S.pos.y + SUN_DIR.z * 140);
   sun.target.position.set(S.pos.x, 0, S.pos.y);
   sun.target.updateMatrixWorld();
 
-  hemi.intensity = 1.05 * dayF + 0.55 * duskF + 0.16 * nightF;
+  hemi.intensity = 1.45 * dayF + 1.2 * duskF + 0.95 * nightF;
+  ambient.intensity = 0.34 * dayF + 0.5 * duskF + 0.62 * nightF;
   hemi.color.setHex(0xbcd4ff).lerp(new THREE.Color('#2a3a66'), nightF);
-  bounce.intensity = 0.3 * dayF + 0.2 * duskF;
-  renderer.toneMappingExposure = 1.06 - 0.1 * nightF;
+  bounce.intensity = 0.4 * dayF + 0.34 * duskF + 0.12 * nightF;
+  renderer.toneMappingExposure = 1.08 + 0.12 * nightF;
 
   const fogCol = blend(NIGHT.hor, DAY.hor, DUSK.hor, dayF, duskF);
-  scene.fog.color.copy(fogCol).multiplyScalar(0.92);
-  scene.environmentIntensity = 0.95 * dayF + 0.5 * duskF + 0.12 * nightF;
+  scene.fog.color.copy(fogCol).multiplyScalar(0.56);
+  scene.environmentIntensity = 1.05 * dayF + 0.9 * duskF + 0.6 * nightF;
 
   const lit = 0.05 + nightF * 1.7 + duskF * 0.5;
   for (const m of litMaterials) m.emissiveIntensity = lit;
-  if (lampGlow.mat) lampGlow.mat.opacity = clamp(nightF * 0.9 + duskF * 0.45, 0, 0.95);
-  if (lightPool) lightPool.material.opacity = 0.12 + nightF * 0.75 + duskF * 0.35;
+  if (lampGlow.mat) lampGlow.mat.opacity = clamp(nightF * 1.0 + duskF * 0.5, 0, 1);
+  roadMat.emissiveIntensity = 0.22 + nightF * 0.5 + duskF * 0.28;
+  if (lightPool) lightPool.material.opacity = 0.22 + nightF * 0.95 + duskF * 0.55;
+  if (headLight) headLight.intensity = 20 + nightF * 260 + duskF * 140;
   headMat.emissiveIntensity = 1.6 + nightF * 2.6;
   headGlowL.material.opacity = headGlowR.material.opacity = 0.35 + nightF * 0.6;
 
@@ -1364,7 +1442,7 @@ function startRace() {
   next();
   if (H.hint) {
     H.hint.style.opacity = '1';
-    setTimeout(() => { if (H.hint) H.hint.style.opacity = '0'; }, 5200);
+    setTimeout(() => { if (H.hint) H.hint.style.opacity = '0'; }, 3000);
   }
 }
 
