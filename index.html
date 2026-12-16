@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#0b0e1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>CAIRO RUSH</title>
+<title>CAIRO RUSH — سباق القاهرة</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="./assets/cairo-local.css">
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -18,12 +19,12 @@
 <div id="hud" class="hidden">
   <div id="top">
     <div class="panel" id="lapPanel">
-      <div class="lbl">اللفة</div>
-      <div class="val"><span id="lapNo">1</span><span class="dim">/3</span></div>
+      <div class="lbl">الساعة</div>
+      <div class="val"><span id="lapNo">17:24</span></div>
     </div>
     <div class="panel" id="timePanel">
-      <div class="row"><span class="lbl">الوقت</span><span class="val mono" id="lapTime">0:00.00</span></div>
-      <div class="row"><span class="lbl">أفضل لفة</span><span class="val mono dim" id="bestTime">--:--</span></div>
+      <div class="row"><span class="lbl">وقت القيادة</span><span class="val mono" id="lapTime">0:00.0</span></div>
+      <div class="row"><span class="lbl">أقصى سرعة</span><span class="val mono dim" id="bestTime">0 كم/س</span></div>
     </div>
     <canvas id="map" width="180" height="180"></canvas>
   </div>
@@ -39,8 +40,12 @@
 
   <div id="touch">
     <div id="steerPad">
-      <button id="btnLeft" class="tbtn" type="button" aria-label="شمال">◀</button>
-      <button id="btnRight" class="tbtn" type="button" aria-label="يمين">▶</button>
+      <button id="btnLeft" class="tbtn" type="button" aria-label="شمال">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnRight" class="tbtn" type="button" aria-label="يمين">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
     <div id="pedalPad">
       <button id="btnBrake" class="tbtn pedal brake" type="button" aria-label="فرامل">فرامل</button>
@@ -50,36 +55,38 @@
 
   <div id="countdown"></div>
   <div id="hint">اسحب يمين/شمال أو استخدم الأسهم</div>
+  <div id="credit">بيانات الخرائط © مساهمو OpenStreetMap · ODbL 1.0</div>
 </div>
 
 <div id="start">
   <div class="card">
     <div class="brand">CAIRO RUSH</div>
     <h1>سباق القاهرة</h1>
-    <p class="sub">طريق ليلي، عربية واحدة، و٣ لفات. ابدأ السباق وسوق بسرعة.</p>
+    <p class="sub">شوارع القاهرة الحقيقية: كورنيش النيل، الطريق الدائري، وكوبري ٦ أكتوبر. اتفرج على المدينة وقت الغروب ولف براحتك.</p>
     <div class="quality" id="quality">
       <button type="button" data-q="high">جودة عالية</button>
       <button type="button" data-q="medium" class="on">متوسطة</button>
       <button type="button" data-q="fast">سريعة</button>
     </div>
-    <button id="startBtn" type="button">ابدأ السباق</button>
+    <button id="startBtn" type="button">ابدأ القيادة</button>
     <div class="keys">
-      <span>الأسهم أو WASD للسواقة</span>
+      <span>الأسهم أو WASD للسواقة · N لتغيير الوقت</span>
       <span>على الموبايل: أزرار التحكم تحت</span>
     </div>
     <div class="foot"><span id="loading">جاري التحميل…</span></div>
+    <div class="attrib">بيانات الخرائط © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">مساهمو OpenStreetMap</a> — ODbL 1.0</div>
   </div>
 </div>
 
 <div id="finish" class="hidden">
   <div class="card">
-    <div class="brand">FINISH</div>
-    <h1>خلصت السباق</h1>
+    <div class="brand">CAIRO RUSH</div>
+    <h1>تمام</h1>
     <div class="results">
-      <div><span>أفضل لفة</span><b class="mono" id="fBest">--</b></div>
-      <div><span>إجمالي الوقت</span><b class="mono" id="fTotal">--</b></div>
+      <div><span>وقت القيادة</span><b class="mono" id="fBest">--</b></div>
+      <div><span>أقصى سرعة</span><b class="mono" id="fTotal">--</b></div>
     </div>
-    <button id="againBtn" type="button">العب تاني</button>
+    <button id="againBtn" type="button">كمّل</button>
   </div>
 </div>
 
